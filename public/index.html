@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostCraft AI — High-Reach LinkedIn Post Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">in</div>
+        <div>
+          <div class="brand-title-row">
+            <h1>PostCraft AI</h1>
+            <span class="version-pill">LinkedIn Post Writer</span>
+          </div>
+          <p class="subtitle">Turn your info, links &amp; screenshots into Top 3 high-reach posts</p>
+        </div>
+      </div>
+
+      <nav class="step-nav" aria-label="Workspace steps">
+        <button id="navInputBtn" type="button" class="step-tab active">1. Content &amp; Assets</button>
+        <button id="navResultsBtn" type="button" class="step-tab" disabled>2. Generated Posts</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="envStatusBtn" type="button" class="status-pill" title="Configure Gemini API Key">
+          <span class="status-dot"></span>
+          <span id="envStatusText">Checking API...</span>
+        </button>
+        <button id="historyBtn" type="button" class="btn btn-ghost">
+          <span>History</span>
+          <span id="historyCount" class="count-badge hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- STEP 1: INPUT VIEW -->
+    <main id="inputView" class="input-stage">
+      <section class="panel input-card">
+        <div class="panel-header">
+          <div>
+            <h2>Create Your LinkedIn Post</h2>
+            <span class="hint">Add your info, links, or screenshots—no formatting needed</span>
+          </div>
+          <div class="header-actions">
+            <button id="loadSampleBtn" type="button" class="btn btn-ghost btn-sm">Load Sample</button>
+            <button id="clearFormBtn" type="button" class="btn-link">Clear</button>
+          </div>
+        </div>
+
+        <form id="generateForm" class="form-stack">
+          <div class="field">
+            <label for="rawInfo">
+              <span>Post Info <span class="req">*</span></span>
+              <span class="shortcut-hint">Ctrl + Enter to generate</span>
+            </label>
+            <textarea
+              id="rawInfo"
+              rows="7"
+              placeholder="Add everything about your post: what you built, key features, tech stack, results, or story..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="links">Links (Live Demo, GitHub, etc.)</label>
+              <textarea
+                id="links"
+                rows="3"
+                placeholder="Live Demo: https://myapp.vercel.app&#10;GitHub: https://github.com/username/repo"
+              ></textarea>
+              <small class="field-note">Placed into a separate First Comment to protect reach.</small>
+            </div>
+
+            <div class="field">
+              <label for="imagesInput">Screenshots &amp; Visuals (up to 5)</label>
+              <div id="dropZone" class="upload-box" tabindex="0">
+                <div class="upload-title">Drop, browse, or <strong>Ctrl+V</strong> paste</div>
+                <div class="upload-sub">PNG, JPG, WebP &bull; Gemini reads your UI</div>
+                <input id="imagesInput" type="file" accept="image/*" multiple class="hidden" />
+              </div>
+              <div id="imagePreviewList" class="image-preview-list hidden"></div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="audience">Target Audience (optional)</label>
+              <input
+                id="audience"
+                type="text"
+                placeholder="e.g., Recruiters, Developers, Founders"
+              />
+            </div>
+
+            <div class="field">
+              <label for="goal">Post Goal (optional)</label>
+              <input
+                id="goal"
+                type="text"
+                placeholder="e.g., Get feedback, attract hiring managers"
+              />
+            </div>
+          </div>
+
+          <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+          <button id="generateBtn" type="submit" class="btn btn-primary btn-full">
+            <span id="btnText">Generate Top 3 Posts</span>
+            <span id="btnSpinner" class="spinner hidden" aria-hidden="true"></span>
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- STEP 2: RESULTS VIEW -->
+    <main id="resultsView" class="results-stage hidden">
+      <div class="results-topbar">
+        <button id="backToInputBtn" type="button" class="btn btn-ghost">
+          &larr; Edit Info &amp; Assets
+        </button>
+
+        <div id="versionTabs" class="version-tabs" role="tablist" aria-label="Post versions"></div>
+
+        <div id="viewModeToggle" class="segmented" role="group" aria-label="View mode">
+          <button type="button" class="seg-btn active" data-mode="edit">Edit Mode</button>
+          <button type="button" class="seg-btn" data-mode="preview">LinkedIn Preview</button>
+        </div>
+      </div>
+
+      <div class="results-layout">
+        <!-- Left Main Stage: Active Post -->
+        <section id="activePostStage" class="panel post-stage"></section>
+
+        <!-- Right Sidebar: Best Pick, First Comment, Regenerate -->
+        <aside class="results-sidebar">
+          <div id="analysisBar" class="panel sidebar-card analysis-bar"></div>
+
+          <div id="recommendationBanner" class="recommendation-banner"></div>
+
+          <div id="firstCommentCard" class="panel sidebar-card first-comment-card hidden">
+            <div class="card-top">
+              <div>
+                <h3>💬 First Comment (Links)</h3>
+                <p class="comment-tip">Paste right under your post to protect reach.</p>
+              </div>
+              <button id="copyCommentBtn" type="button" class="btn btn-secondary btn-sm">Copy</button>
+            </div>
+            <textarea id="firstCommentText" rows="3"></textarea>
+          </div>
+
+          <div id="regenerateBar" class="panel sidebar-card regenerate-bar">
+            <div class="regen-header">
+              <strong>Didn't like these 3?</strong>
+              <span class="hint">Adjust length or add a quick tweak</span>
+            </div>
+            <select id="lengthSelect" aria-label="Post length">
+              <option value="">Length: Default</option>
+              <option value="short">Short (~600–800 chars)</option>
+              <option value="medium">Medium (~900–1,300 chars)</option>
+              <option value="long">Long (~1,400–1,900 chars)</option>
+            </select>
+            <input
+              id="feedbackInput"
+              type="text"
+              placeholder="Optional tweak: e.g., 'more casual'"
+            />
+            <button id="regenerateBtn" type="button" class="btn btn-primary btn-full">
+              <span id="regenBtnText">Regenerate 3 Versions</span>
+              <span id="regenSpinner" class="spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settingsTitle">API Settings</h3>
+        <button id="closeSettingsBtn" type="button" class="icon-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Your Gemini API key is used only to process requests. Set <code>GEMINI_API_KEY</code> in <code>.env</code> for permanent local use, or paste a key below for this browser session.</p>
+        <div class="field">
+          <label for="apiKey">Gemini API Key</label>
+          <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveSettingsBtn" type="button" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Drawer -->
+  <div id="historyDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="drawer-panel">
+      <div class="modal-header">
+        <h3 id="historyTitle">Recent Generations</h3>
+        <div class="drawer-actions">
+          <button id="clearHistoryBtn" type="button" class="btn-link danger">Clear All</button>
+          <button id="closeHistoryBtn" type="button" class="icon-close" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Hook Swapper Modal -->
+  <div id="hooksModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hooksTitle">
+    <div class="modal-card hooks-modal-card">
+      <div class="modal-header">
+        <h3 id="hooksTitle">Pick a New Opening Hook</h3>
+        <button id="closeHooksBtn" type="button" class="icon-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Click any hook below to replace just the opening line(s) of this post.</p>
+        <div id="hooksLoading" class="hooks-loading hidden">
+          <span class="spinner dark-spinner" aria-hidden="true"></span>
+          <span>Writing 5 fresh hooks...</span>
+        </div>
+        <div id="hooksError" class="error-banner hidden"></div>
+        <div id="hooksList" class="hooks-list"></div>
+      </div>
+      <div class="modal-footer hooks-footer">
+        <button id="moreHooksBtn" type="button" class="btn btn-secondary">Generate 5 More</button>
+        <button id="cancelHooksBtn" type="button" class="btn btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
